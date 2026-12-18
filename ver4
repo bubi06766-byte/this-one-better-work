@@ -1,0 +1,31 @@
+const STORAGE_KEY = "personal_os_4files_v1";
+
+function createDefaultData() {
+  return {
+    theme: "system",
+    dumps: [],
+    brain: [],
+    projects: [],
+    days: {}
+  };
+}
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return createDefaultData();
+    return { ...createDefaultData(), ...JSON.parse(raw) };
+  } catch {
+    return createDefaultData();
+  }
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function resetData() {
+  const fresh = createDefaultData();
+  saveData(fresh);
+  return fresh;
+}
