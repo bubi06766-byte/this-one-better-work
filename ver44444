@@ -1,0 +1,301 @@
+const titles = {
+  dashboard: "Dashboard",
+  tracker: "Day Tracker",
+  dump: "Dump",
+  brain: "Brain",
+  projects: "Projects",
+  settings: "Settings"
+};
+
+let data = loadData();
+let calCursor = new Date();
+let selectedDay = toKey(new Date());
+
+function toKey(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function esc(text) {
+  return String(text).replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[ch]));
+}
+
+function setTheme(theme) {
+  data.theme = theme;
+  document.documentElement.setAttribute("data-theme", theme);
+  document.querySelectorAll("#theme-controls button").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.theme === theme);
+  });
+  saveData(data);
+}
+
+function showView(view) {
+  document.querySelectorAll(".view").forEach((el) => el.classList.remove("active"));
+  document.getElementById(`view-${view}`).classList.add("active");
+
+  document.querySelectorAll(".nav-item").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.view === view);
+  });
+
+  document.getElementById("title").textContent = titles[view] || "Personal OS";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function renderDashboard() {
+  document.getElementById("count-dump").textContent = data.dumps.length;
+  document.getElementById("count-brain").textContent = data.brain.length;
+  document.getElementById("count-projects").textContent = data.projects.filter((p) => p.status === "Active").length;
+  document.getElementById("count-days").textContent = Object.values(data.days).filter((list) => list.length > 0).length;
+
+  const box = document.getElementById("recent-dump");
+  const recent = data.dumps.slice(0, 3);
+  box.innerHTML = recent.length
+    ? recent.map((d) => `<div class="item"><div>${esc(d.text)}<small>${esc(d.time)}</small></div></div>`).join("")
+    : `<p class="muted">No dumps yet.</p>`;
+}
+
+function renderCalendar() {
+  const year = calCursor.getFullYear();
+  const month = calCursor.getMonth();
+  const firstOffset = (new Date(year, month, 1).getDay() + 6) % 7;
+  const totalDays = new Date(year, month + 1, 0).getDate();
+  const todayKey = toKey(new Date());
+
+  document.getElementById("cal-month").textContent =
+    new Date(year, month, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+
+  let html = "";
+  for (let i = 0; i < firstOffset; i += 1) {
+    html += `<span class="day-btn empty"></span>`;
+  }
+
+  for (let day = 1; day <= totalDays; day += 1) {
+    const key = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    const classes = ["day-btn"];
+    if (key === todayKey) classes.push("today");
+    if (key === selectedDay) classes.push("selected");
+    if ((data.days[key] || []).length > 0) classes.push("has-logs");
+    html += `<button type="button" class="${classes.join(" ")}" data-day="${key}">${day}</button>`;
+  }
+
+  const grid = document.getElementById("cal-grid");
+  grid.innerHTML = html;
+  grid.querySelectorAll("[data-day]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectedDay = btn.dataset.day;
+      renderCalendar();
+      renderDayLogs();
+    });
+  });
+}
+
+function renderDayLogs() {
+  const logs = data.days[selectedDay] || [];
+  document.getElementById("selected-day").textContent = selectedDay;
+  document.getElementById("day-count").textContent = String(logs.length);
+
+  const list = document.getElementById("day-list");
+  list.innerHTML = logs.length
+    ? logs.map((item) => `
+        <div class="item">
+          <div>${esc(item.text)}<small>${esc(item.time)}</small></div>
+          <button type="button" class="del" data-del-day="${item.id}">✕</button>
+        </div>
+      `).join("")
+    : `<p class="muted">Nothing logged for this day.</p>`;
+
+  list.querySelectorAll("[data-del-day]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = Number(btn.dataset.delDay);
+      data.days[selectedDay] = (data.days[selectedDay] || []).filter((x) => x.id !== id);
+      saveData(data);
+      renderCalendar();
+      renderDayLogs();
+      renderDashboard();
+    });
+  });
+}
+
+function renderDumps() {
+  const list = document.getElementById("dump-list");
+  list.innerHTML = data.dumps.length
+    ? data.dumps.map((d) => `
+        <div class="item">
+          <div>${esc(d.text)}<small>${esc(d.time)}</small></div>
+          <button type="button" class="del" data-del-dump="${d.id}">✕</button>
+        </div>
+      `).join("")
+    : `<p class="muted">No dumps yet.</p>`;
+
+  list.querySelectorAll("[data-del-dump]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      data.dumps = data.dumps.filter((x) => x.id !== Number(btn.dataset.delDump));
+      saveData(data);
+      renderDumps();
+      renderDashboard();
+    });
+  });
+}
+
+function renderBrain() {
+  const list = document.getElementById("brain-list");
+  list.innerHTML = data.brain.length
+    ? data.brain.map((n) => `
+        <div class="item">
+          <div>
+            <strong>${esc(n.title)}</strong> <span class="badge">${esc(n.tag)}</span>
+            <div>${esc(n.body)}</div>
+          </div>
+          <button type="button" class="del" data-del-brain="${n.id}">✕</button>
+        </div>
+      `).join("")
+    : `<p class="muted">No brain notes yet.</p>`;
+
+  list.querySelectorAll("[data-del-brain]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      data.brain = data.brain.filter((x) => x.id !== Number(btn.dataset.delBrain));
+      saveData(data);
+      renderBrain();
+      renderDashboard();
+    });
+  });
+}
+
+function renderProjects() {
+  const list = document.getElementById("project-list");
+  list.innerHTML = data.projects.length
+    ? data.projects.map((p) => `
+        <div class="item">
+          <div>
+            <strong>${esc(p.name)}</strong>
+            <small>${esc(p.status)}</small>
+          </div>
+          <button type="button" class="del" data-del-project="${p.id}">✕</button>
+        </div>
+      `).join("")
+    : `<p class="muted">No projects yet.</p>`;
+
+  list.querySelectorAll("[data-del-project]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      data.projects = data.projects.filter((x) => x.id !== Number(btn.dataset.delProject));
+      saveData(data);
+      renderProjects();
+      renderDashboard();
+    });
+  });
+}
+
+document.querySelectorAll(".nav-item").forEach((btn) => {
+  btn.addEventListener("click", () => showView(btn.dataset.view));
+});
+document.getElementById("open-settings").addEventListener("click", () => showView("settings"));
+
+document.querySelectorAll("#theme-controls button").forEach((btn) => {
+  btn.addEventListener("click", () => setTheme(btn.dataset.theme));
+});
+
+document.getElementById("cal-prev").addEventListener("click", () => {
+  calCursor.setMonth(calCursor.getMonth() - 1);
+  renderCalendar();
+});
+
+document.getElementById("cal-next").addEventListener("click", () => {
+  calCursor.setMonth(calCursor.getMonth() + 1);
+  renderCalendar();
+});
+
+document.getElementById("day-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const input = document.getElementById("day-input");
+  const text = input.value.trim();
+  if (!text) return;
+  data.days[selectedDay] = data.days[selectedDay] || [];
+  data.days[selectedDay].unshift({
+    id: Date.now(),
+    text,
+    time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+  });
+  input.value = "";
+  saveData(data);
+  renderCalendar();
+  renderDayLogs();
+  renderDashboard();
+});
+
+document.getElementById("dump-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const input = document.getElementById("dump-input");
+  const text = input.value.trim();
+  if (!text) return;
+  data.dumps.unshift({
+    id: Date.now(),
+    text,
+    time: new Date().toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+  });
+  input.value = "";
+  saveData(data);
+  renderDumps();
+  renderDashboard();
+});
+
+document.getElementById("brain-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const titleEl = document.getElementById("brain-title");
+  const tagEl = document.getElementById("brain-tag");
+  const bodyEl = document.getElementById("brain-body");
+  data.brain.unshift({
+    id: Date.now(),
+    title: titleEl.value.trim(),
+    tag: tagEl.value,
+    body: bodyEl.value.trim()
+  });
+  titleEl.value = "";
+  bodyEl.value = "";
+  saveData(data);
+  renderBrain();
+  renderDashboard();
+});
+
+document.getElementById("project-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const input = document.getElementById("project-input");
+  const statusEl = document.getElementById("project-status");
+  data.projects.unshift({
+    id: Date.now(),
+    name: input.value.trim(),
+    status: statusEl.value
+  });
+  input.value = "";
+  saveData(data);
+  renderProjects();
+  renderDashboard();
+});
+
+document.getElementById("reset-data").addEventListener("click", () => {
+  if (!confirm("Reset all saved data?")) return;
+  data = resetData();
+  setTheme(data.theme);
+  renderAll();
+});
+
+function renderAll() {
+  document.getElementById("subtitle").textContent =
+    new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+  setTheme(data.theme || "system");
+  renderDashboard();
+  renderCalendar();
+  renderDayLogs();
+  renderDumps();
+  renderBrain();
+  renderProjects();
+}
+
+renderAll();
