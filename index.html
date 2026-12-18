@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="system">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Personal OS</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="header">
+      <div>
+        <h1 id="title">Dashboard</h1>
+        <p id="subtitle" class="muted"></p>
+      </div>
+      <button type="button" class="icon-btn" id="open-settings" aria-label="Settings">⚙</button>
+    </header>
+
+    <main class="content">
+      <!-- Dashboard -->
+      <section id="view-dashboard" class="view active">
+        <div class="grid-2">
+          <article class="card stat">
+            <strong id="count-dump">0</strong>
+            <span>Dump items</span>
+          </article>
+          <article class="card stat">
+            <strong id="count-brain">0</strong>
+            <span>Brain notes</span>
+          </article>
+          <article class="card stat">
+            <strong id="count-projects">0</strong>
+            <span>Active projects</span>
+          </article>
+          <article class="card stat">
+            <strong id="count-days">0</strong>
+            <span>Tracked days</span>
+          </article>
+        </div>
+
+        <article class="card">
+          <h2>Recent Dump</h2>
+          <div id="recent-dump" class="stack"></div>
+        </article>
+      </section>
+
+      <!-- Day Tracker -->
+      <section id="view-tracker" class="view">
+        <article class="card">
+          <div class="cal-top">
+            <button type="button" class="icon-btn" id="cal-prev" aria-label="Previous month">‹</button>
+            <strong id="cal-month"></strong>
+            <button type="button" class="icon-btn" id="cal-next" aria-label="Next month">›</button>
+          </div>
+          <div class="cal-weekdays">
+            <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span>
+          </div>
+          <div id="cal-grid" class="cal-grid"></div>
+        </article>
+
+        <article class="card">
+          <div class="row-between">
+            <h2 id="selected-day">Today</h2>
+            <span id="day-count" class="badge">0</span>
+          </div>
+          <form id="day-form" class="row">
+            <input type="text" id="day-input" placeholder="Log something for this day..." required />
+            <button type="submit" class="btn">Add</button>
+          </form>
+          <div id="day-list" class="stack"></div>
+        </article>
+      </section>
+
+      <!-- Dump -->
+      <section id="view-dump" class="view">
+        <article class="card">
+          <h2>Quick Dump</h2>
+          <form id="dump-form" class="stack">
+            <textarea id="dump-input" rows="3" placeholder="Drop a thought, link, or reminder..." required></textarea>
+            <button type="submit" class="btn">Save Dump</button>
+          </form>
+        </article>
+        <article class="card">
+          <h2>Saved Dumps</h2>
+          <div id="dump-list" class="stack"></div>
+        </article>
+      </section>
+
+      <!-- Brain -->
+      <section id="view-brain" class="view">
+        <article class="card">
+          <h2>New Brain Note</h2>
+          <form id="brain-form" class="stack">
+            <input type="text" id="brain-title" placeholder="Title" required />
+            <select id="brain-tag">
+              <option value="Idea">Idea</option>
+              <option value="Note">Note</option>
+              <option value="Reference">Reference</option>
+            </select>
+            <textarea id="brain-body" rows="3" placeholder="Write your note..." required></textarea>
+            <button type="submit" class="btn">Save Note</button>
+          </form>
+        </article>
+        <article class="card">
+          <h2>Brain</h2>
+          <div id="brain-list" class="stack"></div>
+        </article>
+      </section>
+
+      <!-- Projects -->
+      <section id="view-projects" class="view">
+        <article class="card">
+          <h2>New Project</h2>
+          <form id="project-form" class="row">
+            <input type="text" id="project-input" placeholder="Project name..." required />
+            <select id="project-status">
+              <option value="Active">Active</option>
+              <option value="Paused">Paused</option>
+              <option value="Done">Done</option>
+            </select>
+            <button type="submit" class="btn">Add</button>
+          </form>
+        </article>
+        <article class="card">
+          <h2>Projects</h2>
+          <div id="project-list" class="stack"></div>
+        </article>
+      </section>
+
+      <!-- Settings -->
+      <section id="view-settings" class="view">
+        <article class="card">
+          <h2>Theme</h2>
+          <p class="muted">Auto matches your phone's dark or light mode.</p>
+          <div class="segmented" id="theme-controls">
+            <button type="button" data-theme="system">Auto</button>
+            <button type="button" data-theme="light">Light</button>
+            <button type="button" data-theme="dark">Dark</button>
+          </div>
+        </article>
+        <article class="card">
+          <h2>Storage</h2>
+          <p class="muted">Saved locally in this browser only.</p>
+          <button type="button" class="btn danger" id="reset-data">Reset All Data</button>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Bottom navigation">
+    <button type="button" class="nav-item active" data-view="dashboard">Home</button>
+    <button type="button" class="nav-item" data-view="tracker">Tracker</button>
+    <button type="button" class="nav-item" data-view="dump">Dump</button>
+    <button type="button" class="nav-item" data-view="brain">Brain</button>
+    <button type="button" class="nav-item" data-view="projects">Projects</button>
+  </nav>
+
+  <script src="storage.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
